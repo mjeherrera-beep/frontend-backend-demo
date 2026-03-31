@@ -23,9 +23,9 @@ function App() {
     }
   };
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     fetchStudents();
+    // eslint-disable-next-line
   }, []);
 
   const handleSubmit = async (e) => {
