@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { db } from './firebase';
 import { collection, addDoc, getDocs } from 'firebase/firestore';
 import './App.css';
@@ -10,8 +10,8 @@ function App() {
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  // Wrap fetchStudents in useCallback to fix the dependency warning
-  const fetchStudents = async () => {
+  // Wrap fetchStudents in useCallback to prevent re-creation on every render
+  const fetchStudents = useCallback(async () => {
     try {
       const querySnapshot = await getDocs(collection(db, 'students'));
       const studentsList = [];
@@ -22,7 +22,7 @@ function App() {
     } catch (error) {
       console.error('Error fetching students:', error);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchStudents();
@@ -130,7 +130,7 @@ function App() {
               <th style={{ padding: '12px', border: '1px solid #ddd', textAlign: 'left' }}>Name</th>
               <th style={{ padding: '12px', border: '1px solid #ddd', textAlign: 'left' }}>Course</th>
               <th style={{ padding: '12px', border: '1px solid #ddd', textAlign: 'left' }}>Year Level</th>
-            </tr>
+             </tr>
           </thead>
           <tbody>
             {students.map((student, index) => (
