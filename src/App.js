@@ -4,140 +4,119 @@ import { collection, addDoc, getDocs } from 'firebase/firestore';
 import './App.css';
 
 function App() {
-  const [name, setName] = useState('');
-  const [course, setCourse] = useState('');
-  const [yearLevel, setYearLevel] = useState('');
-  const [students, setStudents] = useState([]);
+  const [noteContent, setNoteContent] = useState('');
+  const [notes, setNotes] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  const fetchStudents = async () => {
+  const fetchNotes = async () => {
     try {
-      const querySnapshot = await getDocs(collection(db, 'students'));
-      const studentsList = [];
+      const querySnapshot = await getDocs(collection(db, 'notes'));
+      const notesList = [];
       querySnapshot.forEach((doc) => {
-        studentsList.push({ id: doc.id, ...doc.data() });
+        notesList.push({ id: doc.id, ...doc.data() });
       });
-      setStudents(studentsList);
+      // Sort by timestamp (newest first)
+      notesList.sort((a, b) => b.timestamp?.toDate() - a.timestamp?.toDate());
+      setNotes(notesList);
     } catch (error) {
-      console.error('Error fetching students:', error);
+      console.error('Error fetching notes:', error);
     }
   };
 
   useEffect(() => {
-    fetchStudents();
+    fetchNotes();
     // eslint-disable-next-line
   }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!noteContent.trim()) {
+      alert('Please enter a note');
+      return;
+    }
+    
     setLoading(true);
     
     try {
-      await addDoc(collection(db, 'students'), {
-        name: name,
-        course: course,
-        yearLevel: parseInt(yearLevel),
+      await addDoc(collection(db, 'notes'), {
+        noteContent: noteContent,
         timestamp: new Date()
       });
       
-      setName('');
-      setCourse('');
-      setYearLevel('');
-      await fetchStudents();
-      alert('Student saved successfully!');
+      setNoteContent('');
+      await fetchNotes();
+      alert('Note saved successfully!');
     } catch (error) {
-      console.error('Error saving student:', error);
-      alert('Error saving student. Check console.');
+      console.error('Error saving note:', error);
+      alert('Error saving note. Check console.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div style={{ maxWidth: '600px', margin: '0 auto', padding: '20px', fontFamily: 'Arial' }}>
-      <h1 style={{ textAlign: 'center', color: '#333' }}>Student Record System</h1>
+    <div style={{ maxWidth: '800px', margin: '0 auto', padding: '20px', fontFamily: 'Arial' }}>
+      <h1 style={{ textAlign: 'center', color: '#333' }}>Cloud Notes App</h1>
+      <h3 style={{ textAlign: 'center', color: '#666', marginBottom: '30px' }}>Frontend + Backend</h3>
       
-      <form onSubmit={handleSubmit} style={{ backgroundColor: '#f9f9f9', padding: '20px', borderRadius: '8px', marginBottom: '20px' }}>
-        <h2>Add New Student</h2>
+      <div style={{ backgroundColor: '#f9f9f9', padding: '20px', borderRadius: '8px', marginBottom: '20px' }}>
+        <h2>Quick Notes</h2>
         
-        <div style={{ marginBottom: '15px' }}>
-          <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Full Name:</label>
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-            placeholder="Enter student name"
-            style={{ width: '100%', padding: '10px', border: '1px solid #ddd', borderRadius: '4px' }}
-          />
-        </div>
+        <form onSubmit={handleSubmit}>
+          <div style={{ marginBottom: '15px' }}>
+            <input
+              type="text"
+              value={noteContent}
+              onChange={(e) => setNoteContent(e.target.value)}
+              placeholder="Log a quick note..."
+              style={{ 
+                width: '100%', 
+                padding: '12px', 
+                border: '1px solid #ddd', 
+                borderRadius: '4px',
+                fontSize: '16px'
+              }}
+            />
+          </div>
 
-        <div style={{ marginBottom: '15px' }}>
-          <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Course:</label>
-          <input
-            type="text"
-            value={course}
-            onChange={(e) => setCourse(e.target.value)}
-            required
-            placeholder="e.g., Computer Science, Engineering"
-            style={{ width: '100%', padding: '10px', border: '1px solid #ddd', borderRadius: '4px' }}
-          />
-        </div>
-
-        <div style={{ marginBottom: '15px' }}>
-          <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Year Level:</label>
-          <select
-            value={yearLevel}
-            onChange={(e) => setYearLevel(e.target.value)}
-            required
-            style={{ width: '100%', padding: '10px', border: '1px solid #ddd', borderRadius: '4px' }}
+          <button 
+            type="submit" 
+            disabled={loading}
+            style={{ 
+              padding: '10px 24px', 
+              backgroundColor: '#007bff', 
+              color: 'white', 
+              border: 'none', 
+              borderRadius: '4px',
+              cursor: 'pointer',
+              fontSize: '16px'
+            }}
           >
-            <option value="">Select Year Level</option>
-            <option value="1">1st Year</option>
-            <option value="2">2nd Year</option>
-            <option value="3">3rd Year</option>
-            <option value="4">4th Year</option>
-          </select>
-        </div>
-
-        <button 
-          type="submit" 
-          disabled={loading}
-          style={{ 
-            padding: '12px 24px', 
-            backgroundColor: '#007bff', 
-            color: 'white', 
-            border: 'none', 
-            borderRadius: '4px',
-            cursor: 'pointer',
-            fontSize: '16px',
-            width: '100%'
-          }}
-        >
-          {loading ? 'Saving...' : 'Save Student'}
-        </button>
-      </form>
+            {loading ? 'Saving...' : 'Push'}
+          </button>
+        </form>
+      </div>
 
       <hr />
 
-      <h2>Student Records ({students.length})</h2>
-      {students.length === 0 ? (
-        <p style={{ textAlign: 'center', color: '#666' }}>No records found. Add a student above.</p>
+      <h2>Notes Record</h2>
+      {notes.length === 0 ? (
+        <p style={{ textAlign: 'center', color: '#666' }}>No notes found. Add a note above.</p>
       ) : (
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
             <tr style={{ backgroundColor: '#007bff', color: 'white' }}>
-              <th style={{ padding: '12px', border: '1px solid #ddd', textAlign: 'left' }}>Name</th>
-              <th style={{ padding: '12px', border: '1px solid #ddd', textAlign: 'left' }}>Course</th>
-              <th style={{ padding: '12px', border: '1px solid #ddd', textAlign: 'left' }}>Year Level</th>
-            </tr>
+              <th style={{ padding: '12px', border: '1px solid #ddd', textAlign: 'left' }}>NOTE CONTENT</th>
+              <th style={{ padding: '12px', border: '1px solid #ddd', textAlign: 'left' }}>TIMESTAMP</th>
+             </tr>
           </thead>
           <tbody>
-            {students.map((student, index) => (
-              <tr key={student.id} style={{ backgroundColor: index % 2 === 0 ? '#f9f9f9' : 'white' }}>
-                <td style={{ padding: '10px', border: '1px solid #ddd' }}>{student.name}</td>
-                <td style={{ padding: '10px', border: '1px solid #ddd' }}>{student.course}</td>
-                <td style={{ padding: '10px', border: '1px solid #ddd' }}>{student.yearLevel}</td>
+            {notes.map((note, index) => (
+              <tr key={note.id} style={{ backgroundColor: index % 2 === 0 ? '#f9f9f9' : 'white' }}>
+                <td style={{ padding: '10px', border: '1px solid #ddd' }}>{note.noteContent}</td>
+                <td style={{ padding: '10px', border: '1px solid #ddd' }}>
+                  {note.timestamp ? new Date(note.timestamp.toDate()).toLocaleString() : 'No date'}
+                </td>
               </tr>
             ))}
           </tbody>
